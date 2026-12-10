@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zee's Cake Havens | Order cakes in Freetown</title>
+<meta name="description" content="Order freshly baked cakes in Freetown. Pick a cake and size, choose a date, and send your order on WhatsApp.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff7fa;--ink:#2e1a3a;--berry:#d2326b;--mint:#cdeccf;--card:#fff;--line:#ecd9e2;--muted:#6f5d79}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif}
+h1,h2{font-family:Fraunces,Georgia,serif;line-height:1.1;margin:0}
+header{background:var(--ink);color:#fff;padding:56px 20px 64px}
+.wrap{max-width:960px;margin:0 auto}
+header h1{font-size:clamp(2.4rem,8vw,4.6rem);font-weight:800}
+header p{max-width:34em;font-size:1.1rem;color:#e9d9f0;margin:16px 0 24px}
+.pill{display:inline-block;background:var(--mint);color:var(--ink);border-radius:99px;padding:6px 14px;font-weight:700;font-size:.9rem;margin:0 8px 8px 0}
+a.btn,button{font:inherit;font-weight:700;background:var(--berry);color:#fff;border:0;border-radius:10px;padding:12px 20px;cursor:pointer;text-decoration:none;display:inline-block}
+button.alt{background:#fff;color:var(--ink);border:2px solid var(--ink)}
+button.small{padding:8px 14px}
+:focus-visible{outline:3px solid #7b3fe4;outline-offset:2px}
+main{padding:36px 20px 60px}
+h2{font-size:2rem;margin-bottom:6px}
+.sub{color:var(--muted);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-bottom:44px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.card h3{margin:0;font-family:Fraunces,Georgia,serif;font-size:1.3rem}
+.card p{margin:0;color:var(--muted);font-size:.95rem}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+select,input,textarea{font:inherit;width:100%;padding:11px;border:1px solid #cdb7c4;border-radius:10px;background:#fff;color:var(--ink)}
+.card .row select{flex:1 1 140px}.card .row input{width:76px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+label{display:block;font-weight:700;margin:12px 0 4px}
+.item{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item small{color:var(--muted);display:block}
+.x{background:none;color:var(--berry);padding:0 4px}
+.tot{display:flex;justify-content:space-between;padding:8px 0;font-weight:700}
+.tot.big{font-size:1.3rem}
+#err{color:#b00020;font-weight:700;min-height:1.4em}
+#out{white-space:pre-wrap;background:#f6eef2;border-radius:10px;padding:12px;font-size:.9rem;display:none;margin-top:12px}
+footer{background:var(--ink);color:#e9d9f0;padding:28px 20px;text-align:center}
+</style></head><body>
+<header><div class="wrap">
+<h1>Zee's Cake Havens</h1>
+<p>Freshly baked cakes for birthdays, weddings and every sweet moment. Pick your cake, choose a date and send your order on WhatsApp.</p>
+<span class="pill">Open Monday to Saturday</span><span class="pill">Freetown only</span><span class="pill">Prices in leones</span><br>
+<a class="btn" href="#order">Start your order</a>
+</div></header>
+<main><div class="wrap">
+<h2>Our cakes</h2><p class="sub" id="status">Loading cakes…</p>
+<div class="grid" id="menu"></div>
+<h2 id="order">Your order</h2>
+<p class="sub">We need at least <span id="days"></span> days' notice. We are closed on Sundays.</p>
+<div class="cols">
+<div class="panel"><div id="basket"><p class="sub">Your basket is empty. Add a cake above.</p></div></div>
+<div class="panel">
+<label for="name">Your name</label><input id="name" autocomplete="name">
+<label for="phone">Your phone number</label><input id="phone" type="tel" autocomplete="tel">
+<label for="method">Pickup or delivery</label>
+<select id="method"><option value="pickup">Pickup</option><option value="delivery">Delivery (Freetown only)</option></select>
+<div id="addrBox" hidden><label for="addr">Delivery address in Freetown</label><textarea id="addr" rows="2"></textarea></div>
+<label for="date">Date needed</label><input id="date" type="date">
+<label for="time">Time</label><input id="time" type="time" value="12:00">
+<label for="msg">Message on cake or other notes (optional)</label><textarea id="msg" rows="2"></textarea>
+<p id="err" role="alert"></p>
+<div class="row"><button id="wa">Send order on WhatsApp</button><button class="alt" id="copy">Copy order text</button></div>
+<div id="out"></div>
+</div></div>
+</div></main>
+<footer>Zee's Cake Havens · Freetown, Sierra Leone · Monday to Saturday · WhatsApp +232 88 232 322</footer>
+<script src="config.js"></script>
+<script>
+const S=window.SHOP,$=id=>document.getElementById(id);
+let cakes={},delivery=0,basket=[];
+const fmt=n=>S.currency+" "+Math.round(n).toLocaleString("en-US");
+function csv(t){const r=[];let row=[],c="",q=false;for(let i=0;i<t.length;i++){const ch=t[i];
+ if(q){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}
+ else if(ch=='"')q=true;else if(ch==","){row.push(c);c=""}
+ else if(ch=="\n"||ch=="\r"){if(ch=="\r"&&t[i+1]=="\n")i++;row.push(c);r.push(row);row=[];c=""}else c+=ch}
+ if(c||row.length){row.push(c);r.push(row)}return r}
+function fromCsv(t){const rows=csv(t).filter(r=>r.join("").trim());const h=rows.shift().map(x=>x.trim().toLowerCase());
+ const ix=n=>h.indexOf(n);return rows.map(r=>{const g=n=>(r[ix(n)]||"").trim();
+ const price=parseFloat(g("price").replace(/[^0-9.]/g,""));
+ if(g("cake").toLowerCase()=="delivery")return{delivery:true,price};
+ if(g("available").toLowerCase()=="no")return null;
+ return{cake:g("cake"),desc:g("description"),size:g("size"),price}}).filter(x=>x&&!isNaN(x.price))}
+function setData(list){cakes={};delivery=0;list.forEach(x=>{if(x.delivery){delivery=x.price;return}
+ (cakes[x.cake]=cakes[x.cake]||{desc:x.desc,sizes:[]}).sizes.push({size:x.size,price:x.price})});render()}
+function render(){const m=$("menu");m.innerHTML="";const names=Object.keys(cakes);
+ $("status").textContent=names.length?"Choose a cake and size, then add it to your basket.":"No cakes are available right now. Please check back soon.";
+ names.forEach((n,i)=>{const c=cakes[n],d=document.createElement("div");d.className="card";
+ d.innerHTML=`<h3></h3><p></p><div class="row"><select aria-label="Size"></select><input type="number" min="1" max="20" value="1" aria-label="Quantity"></div><button>Add to basket</button>`;
+ d.querySelector("h3").textContent=n;d.querySelector("p").textContent=c.desc||"";
+ const sel=d.querySelector("select");c.sizes.forEach((s,j)=>sel.add(new Option(s.size+" – "+fmt(s.price),j)));
+ d.querySelector("button").onclick=()=>{const s=c.sizes[sel.value],q=Math.max(1,parseInt(d.querySelector("input").value)||1);
+  const f=basket.find(b=>b.cake==n&&b.size==s.size);f?f.qty+=q:basket.push({cake:n,size:s.size,price:s.price,qty:q});drawBasket()};
+ m.appendChild(d)});drawBasket()}
+function total(){const sub=basket.reduce((a,b)=>a+b.price*b.qty,0);const fee=$("method").value=="delivery"&&basket.length?delivery:0;return{sub,fee,all:sub+fee}}
+function drawBasket(){const b=$("basket");if(!basket.length){b.innerHTML='<p class="sub">Your basket is empty. Add a cake above.</p>';return}
+ b.innerHTML="";basket.forEach((x,i)=>{const d=document.createElement("div");d.className="item";
+ d.innerHTML=`<div><strong></strong><small></small></div><div><span></span> <button class="x" aria-label="Remove">✕</button></div>`;
+ d.querySelector("strong").textContent=x.qty+" × "+x.cake;d.querySelector("small").textContent=x.size;
+ d.querySelector("span").textContent=fmt(x.price*x.qty);d.querySelector(".x").onclick=()=>{basket.splice(i,1);drawBasket()};b.appendChild(d)});
+ const t=total();b.insertAdjacentHTML("beforeend",`<div class="tot"><span>Cakes</span><span>${fmt(t.sub)}</span></div>`+
+ ($("method").value=="delivery"?`<div class="tot"><span>Delivery in Freetown</span><span>${fmt(t.fee)}</span></div>`:"")+
+ `<div class="tot big"><span>Total</span><span>${fmt(t.all)}</span></div>`)}
+function build(){const e=$("err");e.textContent="";const t=total(),del=$("method").value=="delivery";
+ if(!basket.length)return e.textContent="Add at least one cake to your basket.",null;
+ if(!$("name").value.trim())return e.textContent="Enter your name.",null;
+ if($("phone").value.replace(/\D/g,"").length<7)return e.textContent="Enter a phone number we can reach you on.",null;
+ if(del&&!$("addr").value.trim())return e.textContent="Enter your delivery address in Freetown.",null;
+ const ds=$("date").value;if(!ds)return e.textContent="Choose the date you need your order.",null;
+ const d=new Date(ds+"T12:00:00");if(d.getDay()==0)return e.textContent="We are closed on Sundays. Choose Monday to Saturday.",null;
+ const min=new Date();min.setHours(0,0,0,0);min.setDate(min.getDate()+S.minDaysNotice);
+ if(d<min)return e.textContent="Please order at least "+S.minDaysNotice+" days ahead.",null;
+ const L=["New order for "+S.name,"",...basket.map(x=>`• ${x.qty} × ${x.cake} (${x.size}) – ${fmt(x.price*x.qty)}`),"",
+ del?"Delivery fee: "+fmt(t.fee):"Pickup","TOTAL: "+fmt(t.all),"",
+ "Date: "+d.toDateString()+" at "+$("time").value,"Name: "+$("name").value.trim(),"Phone: "+$("phone").value.trim()];
+ if(del)L.push("Address: "+$("addr").value.trim());if($("msg").value.trim())L.push("Notes: "+$("msg").value.trim());
+ return L.join("\n")}
+$("method").onchange=()=>{$("addrBox").hidden=$("method").value!="delivery";drawBasket()};
+$("wa").onclick=()=>{const t=build();if(t)window.open("https://wa.me/"+S.whatsapp+"?text="+encodeURIComponent(t),"_blank")};
+$("copy").onclick=async()=>{const t=build();if(!t)return;const o=$("out");o.style.display="block";o.textContent=t;
+ try{await navigator.clipboard.writeText(t);$("err").textContent=""}catch(_){}};
+$("days").textContent=S.minDaysNotice;
+const mn=new Date();mn.setDate(mn.getDate()+S.minDaysNotice);$("date").min=mn.toISOString().slice(0,10);
+if(S.sheetCsvUrl){fetch(S.sheetCsvUrl).then(r=>r.text()).then(t=>setData(fromCsv(t))).catch(()=>{$("status").textContent="Could not load the cake list. Please refresh the page.";setData([])})}
+else setData(S.sample);
+</script></body></html>
